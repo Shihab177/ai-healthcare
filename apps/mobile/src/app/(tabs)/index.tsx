@@ -1,0 +1,108 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Avatar, Card, IconButton, Text } from 'react-native-paper';
+
+import { AppointmentCard } from '@/components/appointment-card';
+import { MedicationRow } from '@/components/medication-row';
+import { MetricTile } from '@/components/metric-tile';
+import { QuickAction } from '@/components/quick-action';
+import { Screen } from '@/components/screen';
+import { SectionHeader } from '@/components/section-header';
+import { useAppTheme } from '@/hooks/use-app-theme';
+import { useCurrentUser } from '@/lib/auth-store';
+import { metrics, nextAppointment, todaysMedications } from '@/lib/mock-data';
+import { spacing } from '@/theme';
+import { useThemeMode } from '@/theme/theme-mode';
+
+export default function HomeScreen() {
+  const { colors } = useAppTheme();
+  const { scheme, toggle } = useThemeMode();
+  const user = useCurrentUser();
+  const [meds, setMeds] = useState(todaysMedications);
+  const taken = meds.filter((m) => m.taken).length;
+
+  return (
+    <Screen>
+      {/* greeting */}
+      <View style={styles.greeting}>
+        <Avatar.Text size={44} label={user.initials} style={{ backgroundColor: colors.primaryContainer }} color={colors.onPrimaryContainer} />
+        <View style={styles.flex}>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+            Good evening,
+          </Text>
+          <Text variant="titleLarge" style={styles.bold}>
+            {user.firstName}
+          </Text>
+        </View>
+        <IconButton
+          icon={scheme === 'dark' ? 'white-balance-sunny' : 'weather-night'}
+          mode="contained-tonal"
+          accessibilityLabel={scheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onPress={toggle}
+          style={styles.headerIcon}
+        />
+        <IconButton
+          icon="bell-outline"
+          mode="contained-tonal"
+          accessibilityLabel="Notifications"
+          onPress={() => {}}
+          style={styles.headerIcon}
+        />
+      </View>
+
+      {/* next appointment */}
+      <View>
+        <SectionHeader title="Next appointment" actionLabel="All" />
+        <AppointmentCard appointment={nextAppointment} />
+      </View>
+
+      {/* quick actions */}
+      <View style={styles.actions}>
+        <QuickAction icon="stethoscope" label="Find doctor" onPress={() => router.navigate('/doctors')} />
+        <QuickAction icon="robot-outline" label="Ask AI" onPress={() => router.navigate('/assistant')} />
+        <QuickAction icon="file-upload-outline" label="Upload report" onPress={() => router.navigate('/records')} />
+        <QuickAction icon="pill" label="Medicines" />
+      </View>
+
+      {/* medications */}
+      <View>
+        <SectionHeader title="Today's medicines" actionLabel={`${taken}/${meds.length} taken`} />
+        <Card mode="outlined" style={{ borderColor: colors.outlineVariant, backgroundColor: colors.surface }}>
+          <Card.Content>
+            {meds.map((m) => (
+              <MedicationRow
+                key={m.id}
+                med={m}
+                onToggle={() => setMeds((all) => all.map((x) => (x.id === m.id ? { ...x, taken: !x.taken } : x)))}
+              />
+            ))}
+          </Card.Content>
+        </Card>
+      </View>
+
+      {/* metrics */}
+      <View>
+        <SectionHeader title="Health overview" actionLabel="Trends" />
+        <View style={styles.grid}>
+          {metrics.map((m) => (
+            <MetricTile key={m.id} metric={m} />
+          ))}
+        </View>
+        <Text variant="bodySmall" style={[styles.note, { color: colors.onSurfaceVariant }]}>
+          Readings are self-reported. Talk to your doctor before changing any treatment.
+        </Text>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  greeting: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  flex: { flex: 1 },
+  bold: { fontWeight: '700' },
+  headerIcon: { margin: 0 },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  note: { marginTop: spacing.md },
+});
