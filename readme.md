@@ -886,9 +886,12 @@ Doctor bottom tabs: 1. Dashboard 2. Appointments 3. Patients 4. Schedule
 
 # 13. Admin Dashboard
 
-Build a separate web dashboard using React + TypeScript (for example,
-Vite + React). It is not necessary to put the admin interface inside the
-patient mobile app.
+Build a separate web dashboard using **Next.js (App Router) +
+TypeScript** in `apps/admin`. It is not necessary to put the admin
+interface inside the patient mobile app. Business logic and
+authorization stay in the Express API; do not duplicate them in Next.js
+API routes or Server Actions. Use httpOnly cookie sessions, not tokens
+in `localStorage`.
 
 Admin modules: - Overview and operational metrics. - User management. -
 Doctor application and credential verification. - Clinic and specialty
@@ -897,10 +900,10 @@ knowledge-source management. - AI safety incident review. - Notification
 templates. - Audit logs. - Roles and permissions. - Feature flags and
 system settings.
 
-Suggested web UI packages: - MUI or Ant Design (choose one). - TanStack
-Query. - React Hook Form + Zod. - React Router. - Axios. - Recharts or
-another maintained chart library. - MUI Data Grid or a suitable table
-package.
+Web UI packages: - shadcn/ui + Tailwind CSS (with a project-owned
+theme). - TanStack Query. - React Hook Form + Zod. - Next.js App Router
+(no React Router). - Axios or fetch wrapper. - Recharts. - TanStack
+Table for data tables.
 
 # 14. Testing Strategy
 
