@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Chip, IconButton, Searchbar, Text } from 'react-native-paper';
@@ -57,7 +58,12 @@ export default function DoctorsScreen() {
           {results.length} {results.length === 1 ? 'doctor' : 'doctors'} available
         </Text>
         {results.map((d) => (
-          <DoctorCard key={d.id} doctor={d} />
+          <DoctorCard
+            key={d.id}
+            doctor={d}
+            onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: d.id } })}
+            onBook={() => router.push({ pathname: '/doctor/book', params: { id: d.id } })}
+          />
         ))}
         {results.length === 0 ? (
           <View style={styles.empty}>

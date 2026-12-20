@@ -6,11 +6,15 @@ import { useAppTheme } from '@/hooks/use-app-theme';
 import type { Doctor } from '@/lib/mock-data';
 import { spacing } from '@/theme';
 
-export function DoctorCard({ doctor, onBook }: { doctor: Doctor; onBook?: () => void }) {
+export function DoctorCard({ doctor, onPress, onBook }: { doctor: Doctor; onPress?: () => void; onBook?: () => void }) {
   const { colors } = useAppTheme();
 
   return (
-    <Card mode="outlined" style={{ borderColor: colors.outlineVariant, backgroundColor: colors.surface }}>
+    <Card
+      mode="outlined"
+      onPress={onPress}
+      accessibilityLabel={`${doctor.name}, ${doctor.specialty}. Open profile`}
+      style={{ borderColor: colors.outlineVariant, backgroundColor: colors.surface }}>
       <Card.Content style={styles.content}>
         <View style={styles.top}>
           <Avatar.Text

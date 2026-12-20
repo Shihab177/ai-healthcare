@@ -5,9 +5,9 @@ import { Avatar, Button, Dialog, Divider, IconButton, List, Portal, SegmentedBut
 import { Icon } from '@/components/icon';
 import { Group, SubScreen } from '@/components/sub-screen';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { familyMembers, type FamilyMember as Member } from '@/lib/mock-data';
 import { spacing } from '@/theme';
 
-type Member = { id: string; name: string; relation: string; age: number };
 
 const initials = (n: string) =>
   n
@@ -19,11 +19,7 @@ const initials = (n: string) =>
 
 export default function FamilyScreen() {
   const { colors } = useAppTheme();
-  const [members, setMembers] = useState<Member[]>([
-    { id: 'f1', name: 'Nasrin Ahmed', relation: 'Wife', age: 31 },
-    { id: 'f2', name: 'Ayaan Ahmed', relation: 'Son', age: 6 },
-    { id: 'f3', name: 'Rahima Begum', relation: 'Mother', age: 62 },
-  ]);
+  const [members, setMembers] = useState<Member[]>(familyMembers);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [relation, setRelation] = useState('Child');
