@@ -54,6 +54,9 @@ function ThemedApp() {
           <Stack.Protected guard={loggedIn}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="account" />
+            <Stack.Screen name="doctor" />
+            <Stack.Screen name="appointment" />
+            <Stack.Screen name="notifications" />
           </Stack.Protected>
         </Stack>
       </ThemeProvider>
