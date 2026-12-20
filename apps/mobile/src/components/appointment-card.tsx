@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Text } from 'react-native-paper';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -68,8 +68,8 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
           mode="outlined"
           textColor={colors.onPrimary}
           style={[styles.flex, { borderColor: colors.onPrimary }]}
-          onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: doctor.id } })}>
-          Doctor profile
+          onPress={() => router.push({ pathname: '/appointment/[id]', params: { id: appointment.id } })}>
+          Details
         </Button>
       </View>
       {!video ? (
@@ -89,7 +89,14 @@ export function UpcomingRow({ appointment }: { appointment: Appointment }) {
   const video = appointment.type === 'video';
 
   return (
-    <View style={[styles.row2, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}>
+    <Pressable
+      onPress={() => router.push({ pathname: '/appointment/[id]', params: { id: appointment.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${doctor.name}, ${relativeDay(appointment.startsAt)} at ${formatTime(appointment.startsAt)}. Open details`}
+      style={({ pressed }) => [
+        styles.row2,
+        { backgroundColor: colors.surface, borderColor: colors.outlineVariant, opacity: pressed ? 0.7 : 1 },
+      ]}>
       <View style={[styles.dateBox, { backgroundColor: colors.primaryContainer }]}>
         <Icon name={video ? 'video-outline' : 'hospital-building'} size={18} color={colors.onPrimaryContainer} />
       </View>
@@ -105,7 +112,8 @@ export function UpcomingRow({ appointment }: { appointment: Appointment }) {
       <Text variant="labelMedium" style={{ color: colors.primary }}>
         {video ? 'Video' : 'Clinic'}
       </Text>
-    </View>
+      <Icon name="chevron-right" size={20} color={colors.onSurfaceVariant} />
+    </Pressable>
   );
 }
 

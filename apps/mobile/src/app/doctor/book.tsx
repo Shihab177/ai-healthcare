@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Chip, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
@@ -28,13 +28,15 @@ const REASON_MAX = 300;
 
 export default function BookScreen() {
   const { colors } = useAppTheme();
-  const params = useLocalSearchParams<{ id: string; slot?: string }>();
+  const params = useLocalSearchParams<{ id: string; slot?: string; reschedule?: string }>();
+  // reschedule mode: move this existing appointment instead of booking a new one
+  const original = params.reschedule ? appointmentsStore.get().appointments.find((a) => a.id === params.reschedule) : undefined;
   const doctor = doctors.find((d) => d.id === params.id);
   const { hold, appointments } = useAppointments();
 
   const days = useMemo(() => bookingDays(), []);
   const [day, setDay] = useState(() => (params.slot ? dhakaDay(new Date(params.slot.split('@')[1])) : days[0]));
-  const [type, setType] = useState<ConsultationType>(doctor?.video ? 'video' : 'in_person');
+  const [type, setType] = useState<ConsultationType>(original?.type ?? (doctor?.video ? 'video' : 'in_person'));
   const [forWhom, setForWhom] = useState('self');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -113,6 +115,12 @@ export default function BookScreen() {
       setError('Pick a time slot first.');
       return;
     }
+    if (original) {
+      const moved = appointmentsStore.reschedule(original.id, selectedId, type);
+      if (typeof moved === 'string') setError(moved);
+      else router.back();
+      return;
+    }
     const member = familyMembers.find((m) => m.id === forWhom);
     const result = appointmentsStore.book({
       doctorId: doctor.id,
@@ -159,11 +167,21 @@ export default function BookScreen() {
               </Text>
             </View>
             <Button mode="contained" icon="check" onPress={confirm} disabled={!selectedId} style={styles.flex}>
-              Confirm booking
+              {original ? 'Confirm new time' : 'Confirm booking'}
             </Button>
           </View>
         </View>
       }>
+      {original ? <Stack.Screen options={{ title: 'Reschedule' }} /> : null}
+      {original ? (
+        <View style={[styles.current, { backgroundColor: colors.surfaceVariant }]}>
+          <Icon name="calendar-clock" size={18} color={colors.onSurfaceVariant} />
+          <Text variant="bodyMedium" style={[styles.flex, { color: colors.onSurfaceVariant }]}>
+            Current time: {formatDate(original.startsAt)}, {formatTime(original.startsAt)} for {original.patientName}. Pick a new time below.
+          </Text>
+        </View>
+      ) : null}
+
       {/* doctor summary */}
       <View style={styles.doctorRow}>
         <Avatar.Text size={48} label={doctor.initials} style={{ backgroundColor: colors.primaryContainer }} color={colors.onPrimaryContainer} />
@@ -290,39 +308,44 @@ export default function BookScreen() {
         )}
       </Step>
 
-      <Step n={4} title="Who is this for?">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.days}>
-          {[{ id: 'self', name: `Myself (${patient.firstName})` }, ...familyMembers.map((m) => ({ id: m.id, name: `${m.name.split(' ')[0]} · ${m.relation}` }))].map(
-            (p) => (
-              <Chip
-                key={p.id}
-                mode={forWhom === p.id ? 'flat' : 'outlined'}
-                selected={forWhom === p.id}
-                onPress={() => setForWhom(p.id)}
-                style={forWhom === p.id ? { backgroundColor: colors.primaryContainer } : { backgroundColor: colors.surface }}
-                textStyle={forWhom === p.id ? { color: colors.onPrimaryContainer } : undefined}>
-                {p.name}
-              </Chip>
-            ),
-          )}
-        </ScrollView>
-      </Step>
+      {original ? null : (
+        <>
+          <Step n={4} title="Who is this for?">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.days}>
+              {[{ id: 'self', name: `Myself (${patient.firstName})` }, ...familyMembers.map((m) => ({ id: m.id, name: `${m.name.split(' ')[0]} · ${m.relation}` }))].map(
+                (p) => (
+                  <Chip
+                    key={p.id}
+                    mode={forWhom === p.id ? 'flat' : 'outlined'}
+                    selected={forWhom === p.id}
+                    onPress={() => setForWhom(p.id)}
+                    style={forWhom === p.id ? { backgroundColor: colors.primaryContainer } : { backgroundColor: colors.surface }}
+                    textStyle={forWhom === p.id ? { color: colors.onPrimaryContainer } : undefined}>
+                    {p.name}
+                  </Chip>
+                ),
+              )}
+            </ScrollView>
+          </Step>
 
-      <Step n={5} title="Reason for visit" hint="Optional">
-        <TextInput
-          mode="outlined"
-          value={reason}
-          onChangeText={(t) => setReason(t.slice(0, REASON_MAX))}
-          placeholder="e.g. Follow-up for blood pressure, headache for 3 days"
-          multiline
-          numberOfLines={3}
-          style={styles.reason}
-          outlineColor={colors.outlineVariant}
-        />
-        <HelperText type="info" style={[styles.helper, styles.right]}>
-          {`${reason.length}/${REASON_MAX} · Only your doctor sees this`}
-        </HelperText>
-      </Step>
+          <Step n={5} title="Reason for visit" hint="Optional">
+            <TextInput
+              mode="outlined"
+              value={reason}
+              onChangeText={(t) => setReason(t.slice(0, REASON_MAX))}
+              placeholder="e.g. Follow-up for blood pressure, headache for 3 days"
+              multiline
+              numberOfLines={3}
+              style={styles.reason}
+              outlineColor={colors.outlineVariant}
+            />
+            <HelperText type="info" style={[styles.helper, styles.right]}>
+              {`${reason.length}/${REASON_MAX} · Only your doctor sees this`}
+            </HelperText>
+          </Step>
+
+        </>
+      )}
 
       <Group label="Before you confirm">
         <View style={styles.policy}>
@@ -400,6 +423,7 @@ const styles = StyleSheet.create({
   policy: { padding: spacing.lg, gap: spacing.md },
   policyRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   footerWrap: { gap: spacing.sm },
+  current: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, alignItems: 'flex-start' },
   hold: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -29,6 +29,11 @@ export type Appointment = {
   fee: number;
   status: AppointmentStatus;
   createdAt: string;
+  /** set when the patient cancels */
+  cancelledAt?: string;
+  cancelReason?: string;
+  /** start time before the latest reschedule */
+  rescheduledFrom?: string;
 };
 
 export type Hold = { slotId: string; expiresAt: number };
@@ -128,6 +133,32 @@ export function feeFor(doctor: Doctor, type: ConsultationType) {
   return type === 'video' ? (doctor.videoFee ?? doctor.fee) : doctor.fee;
 }
 
+/** free reschedule/cancel until this many hours before the start (readme §3.5: cancellation policy) */
+export const CHANGE_CUTOFF_HOURS = 2;
+
+/** can the patient still reschedule or cancel this appointment? */
+export function canChange(a: Appointment, now = Date.now()) {
+  return a.status === 'confirmed' && new Date(a.startsAt).getTime() - now > CHANGE_CUTOFF_HOURS * 3_600_000;
+}
+
+function replace(id: string, patch: (a: Appointment) => Appointment) {
+  appointments = appointments.map((a) => (a.id === id ? patch(a) : a));
+  emit();
+}
+
+/** shared checks for confirming a held slot */
+function checkHold(slotId: string): string | null {
+  if (!hold || hold.slotId !== slotId) return 'Your slot hold was released. Please pick a time again.';
+  if (Date.now() > hold.expiresAt) {
+    hold = null;
+    emit();
+    return `Your ${HOLD_MINUTES}-minute hold expired. Please pick a time again.`;
+  }
+  const slot = findSlot(slotId);
+  if (!slot || !slot.available) return 'This time is no longer available. Please pick another slot.';
+  return null;
+}
+
 export const appointmentsStore = {
   get: () => snapshot,
   subscribe: (l: () => void) => {
@@ -155,12 +186,8 @@ export const appointmentsStore = {
     reason: string;
     patientName: string;
   }): Appointment | string => {
-    if (!hold || hold.slotId !== input.slotId) return 'Your slot hold was released. Please pick a time again.';
-    if (Date.now() > hold.expiresAt) {
-      hold = null;
-      emit();
-      return `Your ${HOLD_MINUTES}-minute hold expired. Please pick a time again.`;
-    }
+    const err = checkHold(input.slotId);
+    if (err) return err;
     const doctor = doctors.find((d) => d.id === input.doctorId);
     const slot = findSlot(input.slotId);
     if (!doctor || !slot || !slot.available) return 'This time is no longer available. Please pick another slot.';
@@ -183,6 +210,38 @@ export const appointmentsStore = {
     emit();
     return appointment;
   },
+  /** move a confirmed appointment to the held slot (same doctor). Returns the updated appointment, or an error. */
+  reschedule: (id: string, slotId: string, type: ConsultationType): Appointment | string => {
+    const current = appointments.find((a) => a.id === id);
+    if (!current || !canChange(current)) return `Changes are only possible up to ${CHANGE_CUTOFF_HOURS} hours before the appointment.`;
+    const err = checkHold(slotId);
+    if (err) return err;
+    const doctor = doctors.find((d) => d.id === current.doctorId)!;
+    const slot = findSlot(slotId)!;
+    booked.delete(current.slotId);
+    booked.add(slot.id);
+    hold = null;
+    const updated: Appointment = {
+      ...current,
+      slotId: slot.id,
+      startsAt: slot.startsAt,
+      type,
+      fee: feeFor(doctor, type),
+      rescheduledFrom: current.startsAt,
+    };
+    replace(id, () => updated);
+    return updated;
+  },
+  /** cancel and free the slot. Returns an error message, or null. */
+  cancel: (id: string, reason: string): string | null => {
+    const current = appointments.find((a) => a.id === id);
+    if (!current || !canChange(current)) return `Cancelling is only possible up to ${CHANGE_CUTOFF_HOURS} hours before the appointment.`;
+    booked.delete(current.slotId);
+    replace(id, (a) => ({ ...a, status: 'cancelled', cancelledAt: new Date().toISOString(), cancelReason: reason }));
+    return null;
+  },
+  /** pre-consultation note for the doctor */
+  updateReason: (id: string, reason: string) => replace(id, (a) => ({ ...a, reason: reason.trim() })),
 };
 
 /** confirmed appointments that have not ended yet (30 min visits), soonest first */

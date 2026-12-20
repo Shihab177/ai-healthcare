@@ -42,8 +42,8 @@ export default function BookingConfirmedScreen() {
           <Button mode="contained" onPress={home}>
             Back to home
           </Button>
-          <Button mode="text" onPress={() => router.dismissTo('/doctors')}>
-            Find another doctor
+          <Button mode="text" onPress={() => router.replace({ pathname: '/appointment/[id]', params: { id: appointment.id } })}>
+            View appointment
           </Button>
         </View>
       }>
