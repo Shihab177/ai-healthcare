@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Avatar, Card, IconButton, Text } from 'react-native-paper';
+import { Avatar, Badge, Card, IconButton, Text } from 'react-native-paper';
 
 import { AppointmentCard, NoAppointmentCard, UpcomingRow } from '@/components/appointment-card';
 import { MedicationRow } from '@/components/medication-row';
@@ -13,6 +13,7 @@ import { useAppTheme } from '@/hooks/use-app-theme';
 import { useCurrentUser } from '@/lib/auth-store';
 import { upcomingAppointments, useAppointments } from '@/lib/appointments-store';
 import { metrics, todaysMedications } from '@/lib/mock-data';
+import { useUnreadCount } from '@/lib/notifications-store';
 import { spacing } from '@/theme';
 import { useThemeMode } from '@/theme/theme-mode';
 
@@ -24,6 +25,7 @@ export default function HomeScreen() {
   const taken = meds.filter((m) => m.taken).length;
   const { appointments } = useAppointments();
   const [next, ...later] = upcomingAppointments(appointments);
+  const unread = useUnreadCount();
 
   return (
     <Screen>
@@ -45,13 +47,20 @@ export default function HomeScreen() {
           onPress={toggle}
           style={styles.headerIcon}
         />
-        <IconButton
-          icon="bell-outline"
-          mode="contained-tonal"
-          accessibilityLabel="Notifications"
-          onPress={() => {}}
-          style={styles.headerIcon}
-        />
+        <View>
+          <IconButton
+            icon={unread ? 'bell-badge-outline' : 'bell-outline'}
+            mode="contained-tonal"
+            accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+            onPress={() => router.push('/notifications')}
+            style={styles.headerIcon}
+          />
+          {unread ? (
+            <Badge size={18} style={styles.badge} accessibilityElementsHidden importantForAccessibility="no">
+              {unread > 9 ? '9+' : unread}
+            </Badge>
+          ) : null}
+        </View>
       </View>
 
       {/* next appointment */}
@@ -112,6 +121,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontWeight: '700' },
   headerIcon: { margin: 0 },
+  badge: { position: 'absolute', top: -4, right: -4 },
   actions: { flexDirection: 'row', gap: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   note: { marginTop: spacing.md },
