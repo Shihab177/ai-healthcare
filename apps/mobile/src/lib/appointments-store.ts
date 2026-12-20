@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { doctors, type Doctor } from '@/lib/mock-data';
+import { doctors, patient, type Doctor } from '@/lib/mock-data';
 
 /**
  * Demo booking "server" until the Express appointments API is ready.
@@ -65,7 +65,29 @@ function hash(text: string) {
 }
 
 const booked = new Set<string>();
-let appointments: Appointment[] = [];
+let appointments: Appointment[] = [seedAppointment()];
+
+/** demo: an already-booked video follow-up today at 5:30 PM Dhaka time (tomorrow if that has passed) */
+function seedAppointment(): Appointment {
+  const now = new Date();
+  const doctor = doctors[0];
+  let startsAt = dhakaTime(dhakaDay(now), 17, 30);
+  if (new Date(startsAt).getTime() < now.getTime()) startsAt = dhakaTime(bookingDays(now)[1], 17, 30);
+  const slotId = `${doctor.id}@${startsAt}`;
+  booked.add(slotId);
+  return {
+    id: 'apt_demo1',
+    doctorId: doctor.id,
+    slotId,
+    startsAt,
+    type: 'video',
+    reason: 'Follow-up: blood pressure',
+    patientName: patient.fullName,
+    fee: feeFor(doctor, 'video'),
+    status: 'confirmed',
+    createdAt: now.toISOString(),
+  };
+}
 let hold = null as Hold | null;
 const listeners = new Set<() => void>();
 let snapshot: { appointments: Appointment[]; hold: Hold | null } = { appointments, hold };
@@ -74,14 +96,19 @@ const emit = () => {
   listeners.forEach((l) => l());
 };
 
+/** UTC ISO string for a wall-clock time on a Dhaka day (YYYY-MM-DD) */
+export function dhakaTime(day: string, hour: number, minute: number) {
+  const local = `${day}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00Z`;
+  return new Date(new Date(local).getTime() - DHAKA_OFFSET_MIN * 60_000).toISOString();
+}
+
 /** slots for one doctor on one Dhaka day (YYYY-MM-DD), each 30 min */
 export function slotsFor(doctorId: string, day: string, now = new Date()): Slot[] {
   const hours = hoursByDoctor[doctorId] ?? [10, 11, 12];
   const slots: Slot[] = [];
   for (const h of hours) {
     for (const m of [0, 30]) {
-      const local = `${day}T${String(h).padStart(2, '0')}:${m === 0 ? '00' : '30'}:00`;
-      const startsAt = new Date(new Date(`${local}Z`).getTime() - DHAKA_OFFSET_MIN * 60_000).toISOString();
+      const startsAt = dhakaTime(day, h, m);
       const id = `${doctorId}@${startsAt}`;
       const past = new Date(startsAt).getTime() <= now.getTime() + 30 * 60_000;
       const takenByOthers = hash(id) % 3 === 0;
@@ -158,6 +185,13 @@ export const appointmentsStore = {
   },
 };
 
+/** confirmed appointments that have not ended yet (30 min visits), soonest first */
+export function upcomingAppointments(list: Appointment[], now = Date.now()) {
+  return list
+    .filter((a) => a.status === 'confirmed' && new Date(a.startsAt).getTime() + 30 * 60_000 > now)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
 export function useAppointments() {
   return useSyncExternalStore(appointmentsStore.subscribe, appointmentsStore.get, appointmentsStore.get);
 }
@@ -186,4 +220,13 @@ export function dayLabel(day: string, index: number) {
 export function partOfDay(iso: string) {
   const hour = new Date(new Date(iso).getTime() + DHAKA_OFFSET_MIN * 60_000).getUTCHours();
   return hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+}
+
+/** "Today", "Tomorrow" or e.g. "Wed, 23 Dec" */
+export function relativeDay(iso: string, now = new Date()) {
+  const day = dhakaDay(new Date(iso));
+  const [today, tomorrow] = bookingDays(now);
+  if (day === today) return 'Today';
+  if (day === tomorrow) return 'Tomorrow';
+  return fmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso));
 }

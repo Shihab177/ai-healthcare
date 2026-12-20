@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Avatar, Card, IconButton, Text } from 'react-native-paper';
 
-import { AppointmentCard } from '@/components/appointment-card';
+import { AppointmentCard, NoAppointmentCard, UpcomingRow } from '@/components/appointment-card';
 import { MedicationRow } from '@/components/medication-row';
 import { MetricTile } from '@/components/metric-tile';
 import { QuickAction } from '@/components/quick-action';
@@ -11,7 +11,8 @@ import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { useCurrentUser } from '@/lib/auth-store';
-import { metrics, nextAppointment, todaysMedications } from '@/lib/mock-data';
+import { upcomingAppointments, useAppointments } from '@/lib/appointments-store';
+import { metrics, todaysMedications } from '@/lib/mock-data';
 import { spacing } from '@/theme';
 import { useThemeMode } from '@/theme/theme-mode';
 
@@ -21,6 +22,8 @@ export default function HomeScreen() {
   const user = useCurrentUser();
   const [meds, setMeds] = useState(todaysMedications);
   const taken = meds.filter((m) => m.taken).length;
+  const { appointments } = useAppointments();
+  const [next, ...later] = upcomingAppointments(appointments);
 
   return (
     <Screen>
@@ -53,8 +56,15 @@ export default function HomeScreen() {
 
       {/* next appointment */}
       <View>
-        <SectionHeader title="Next appointment" actionLabel="All" />
-        <AppointmentCard appointment={nextAppointment} />
+        <SectionHeader title={later.length ? `Upcoming appointments (${later.length + 1})` : 'Next appointment'} />
+        {next ? <AppointmentCard appointment={next} /> : <NoAppointmentCard />}
+        {later.length ? (
+          <View style={styles.later}>
+            {later.slice(0, 3).map((a) => (
+              <UpcomingRow key={a.id} appointment={a} />
+            ))}
+          </View>
+        ) : null}
       </View>
 
       {/* quick actions */}
@@ -105,4 +115,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   note: { marginTop: spacing.md },
+  later: { gap: spacing.sm, marginTop: spacing.sm },
 });

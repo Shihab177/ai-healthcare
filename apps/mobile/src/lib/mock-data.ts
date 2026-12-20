@@ -48,14 +48,6 @@ export const doctors: Doctor[] = [
 
 export const specialties = ['All', 'General medicine', 'Cardiology', 'Pediatrics', 'Gynecology', 'Dermatology', 'ENT'];
 
-export const nextAppointment = {
-  doctor: doctors[0],
-  date: 'Today',
-  time: '5:30 PM',
-  type: 'Video consultation' as const,
-  reason: 'Follow-up: blood pressure',
-};
-
 export type Medication = { id: string; name: string; dose: string; time: string; taken: boolean };
 
 export const todaysMedications: Medication[] = [
