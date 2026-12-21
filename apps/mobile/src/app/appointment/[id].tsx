@@ -177,6 +177,16 @@ export default function AppointmentDetailsScreen() {
         />
         {phase !== 'cancelled' && phase !== 'completed' ? <Divider /> : null}
         {phase !== 'cancelled' && phase !== 'completed' ? (
+          <List.Item
+            title="Pre-visit questions"
+            description="Answer a few questions so your doctor is ready for you"
+            left={(p) => <List.Icon {...p} icon="clipboard-text-outline" color={colors.primary} />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push({ pathname: '/appointment/intake', params: { id: appointment.id } })}
+          />
+        ) : null}
+        {phase !== 'cancelled' && phase !== 'completed' ? <Divider /> : null}
+        {phase !== 'cancelled' && phase !== 'completed' ? (
             <List.Item
               title="Share reports"
               description="Pick reports from Records for the doctor to review"
@@ -186,6 +196,26 @@ export default function AppointmentDetailsScreen() {
             />
         ) : null}
       </Group>
+
+      {phase === 'completed' ? (
+        <Group label="After your visit">
+          <List.Item
+            title="Visit summary"
+            description="Your doctor's advice and medicines in simple words"
+            left={(p) => <List.Icon {...p} icon="file-document-outline" color={colors.primary} />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push({ pathname: '/appointment/summary', params: { id: appointment.id } })}
+          />
+          <Divider />
+          <List.Item
+            title="Rate your visit"
+            description="Help other patients choose"
+            left={(p) => <List.Icon {...p} icon="star-outline" color={colors.primary} />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push({ pathname: '/appointment/review', params: { id: appointment.id } })}
+          />
+        </Group>
+      ) : null}
 
       {video && phase !== 'cancelled' && phase !== 'completed' ? (
         <Group label="Before the video call">

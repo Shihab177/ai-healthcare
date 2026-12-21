@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Chip, IconButton, Searchbar, Text } from 'react-native-paper';
+import { Card, Chip, IconButton, Searchbar, Text } from 'react-native-paper';
 
 import { DoctorCard } from '@/components/doctor-card';
 import { Icon } from '@/components/icon';
@@ -28,7 +28,9 @@ export default function DoctorsScreen() {
     <Screen
       title="Find a doctor"
       subtitle="Verified BMDC-registered doctors"
-      headerRight={<IconButton icon="tune-variant" mode="contained-tonal" accessibilityLabel="Filters" onPress={() => {}} />}>
+      headerRight={
+        <IconButton icon="tune-variant" mode="contained-tonal" accessibilityLabel="Filters" onPress={() => router.push('/care/match')} />
+      }>
       <Searchbar
         placeholder="Doctor, specialty or hospital"
         value={query}
@@ -36,6 +38,21 @@ export default function DoctorsScreen() {
         style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.outlineVariant }}
         elevation={0}
       />
+
+      <Card mode="contained" style={{ backgroundColor: colors.primaryContainer }} onPress={() => router.push('/care/match')}>
+        <Card.Content style={styles.help}>
+          <Icon name="account-question-outline" size={28} color={colors.onPrimaryContainer} />
+          <View style={styles.flex}>
+            <Text variant="titleSmall" style={{ color: colors.onPrimaryContainer }}>
+              Not sure who to see?
+            </Text>
+            <Text variant="bodySmall" style={{ color: colors.onPrimaryContainer }}>
+              Tell us what you need and we suggest the right doctors.
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={22} color={colors.onPrimaryContainer} />
+        </Card.Content>
+      </Card>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
         {specialties.map((s) => (
@@ -83,5 +100,7 @@ const styles = StyleSheet.create({
   chipRow: { marginHorizontal: -spacing.lg, marginTop: -spacing.sm },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   list: { gap: spacing.md, marginTop: -spacing.sm },
+  flex: { flex: 1 },
+  help: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl },
 });

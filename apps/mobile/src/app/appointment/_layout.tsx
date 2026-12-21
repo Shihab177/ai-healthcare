@@ -17,6 +17,9 @@ export default function AppointmentLayout() {
         contentStyle: { backgroundColor: colors.background },
       }}>
       <Stack.Screen name="[id]" options={{ title: 'Appointment' }} />
+      <Stack.Screen name="intake" options={{ title: 'Before your visit' }} />
+      <Stack.Screen name="summary" options={{ title: 'Visit summary' }} />
+      <Stack.Screen name="review" options={{ title: 'Rate your visit' }} />
     </Stack>
   );
 }

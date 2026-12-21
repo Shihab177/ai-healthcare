@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Avatar, Badge, Card, IconButton, Text } from 'react-native-paper';
+import { Avatar, Badge, Card, Divider, IconButton, List, Text } from 'react-native-paper';
 
 import { AppointmentCard, NoAppointmentCard, UpcomingRow } from '@/components/appointment-card';
 import { MedicationRow } from '@/components/medication-row';
@@ -81,7 +81,37 @@ export default function HomeScreen() {
         <QuickAction icon="stethoscope" label="Find doctor" onPress={() => router.navigate('/doctors')} />
         <QuickAction icon="robot-outline" label="Ask AI" onPress={() => router.navigate('/assistant')} />
         <QuickAction icon="file-upload-outline" label="Upload report" onPress={() => router.navigate('/records')} />
-        <QuickAction icon="pill" label="Medicines" />
+        <QuickAction icon="pill" label="Medicines" onPress={() => router.push('/care/medicines')} />
+      </View>
+
+      {/* AI health tools (readme §4.8–4.10) */}
+      <View>
+        <SectionHeader title="Health tools" />
+        <Card mode="outlined" style={{ borderColor: colors.outlineVariant, backgroundColor: colors.surface }}>
+          <List.Item
+            title="Symptom check"
+            description="Find out which doctor to see, and how soon"
+            left={(p) => <List.Icon {...p} icon="stethoscope" color={colors.primary} />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/care/triage')}
+          />
+          <Divider />
+          <List.Item
+            title="Medicine safety check"
+            description="Interactions, double doses and allergies"
+            left={(p) => <List.Icon {...p} icon="shield-check-outline" color={colors.primary} />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/care/drug-check')}
+          />
+          <Divider />
+          <List.Item
+            title="Medicine guide"
+            description="What a medicine is for, in simple words"
+            left={(p) => <List.Icon {...p} icon="book-open-variant" color={colors.primary} />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/care/medicines')}
+          />
+        </Card>
       </View>
 
       {/* medications */}

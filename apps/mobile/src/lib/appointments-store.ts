@@ -70,7 +70,26 @@ function hash(text: string) {
 }
 
 const booked = new Set<string>();
-let appointments: Appointment[] = [seedAppointment()];
+let appointments: Appointment[] = [seedAppointment(), seedPastAppointment()];
+
+/** demo: a completed in-person visit 5 days ago, for the after-visit summary and review screens */
+function seedPastAppointment(): Appointment {
+  const doctor = doctors[2];
+  const day = new Date(`${dhakaDay(new Date())}T00:00:00Z`).getTime() - 5 * 86_400_000;
+  const startsAt = dhakaTime(new Date(day).toISOString().slice(0, 10), 19, 0);
+  return {
+    id: 'apt_demo_past',
+    doctorId: doctor.id,
+    slotId: `${doctor.id}@${startsAt}`,
+    startsAt,
+    type: 'in_person',
+    reason: 'Fever and sore throat',
+    patientName: patient.fullName,
+    fee: feeFor(doctor, 'in_person'),
+    status: 'completed',
+    createdAt: startsAt,
+  };
+}
 
 /** demo: an already-booked video follow-up today at 5:30 PM Dhaka time (tomorrow if that has passed) */
 function seedAppointment(): Appointment {
