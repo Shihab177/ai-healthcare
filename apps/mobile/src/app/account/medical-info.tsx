@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, IconButton, Text, TextInput } from 'react-native-paper';
 
+import { BloodGroupPicker } from '@/components/blood-group-picker';
 import { Group, SubScreen } from '@/components/sub-screen';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { authStore, useCurrentUser } from '@/lib/auth-store';
 import { spacing } from '@/theme';
 
 function TagEditor({
@@ -41,6 +43,8 @@ function TagEditor({
 
 export default function MedicalInfoScreen() {
   const { colors } = useAppTheme();
+  const user = useCurrentUser();
+  const [blood, setBlood] = useState<string | null>(user.bloodGroup);
   const [allergies, setAllergies] = useState(['Penicillin', 'Dust']);
   const [conditions, setConditions] = useState(['High blood pressure', 'Type 2 diabetes']);
   const [height, setHeight] = useState('172');
@@ -55,13 +59,24 @@ export default function MedicalInfoScreen() {
       snackbar={snack}
       onDismissSnackbar={() => setSnack(null)}
       footer={
-        <Button mode="contained" onPress={() => setSnack('Medical info saved')}>
+        <Button
+          mode="contained"
+          onPress={() => {
+            authStore.updateProfile({ bloodGroup: blood });
+            setSnack('Medical info saved');
+          }}>
           Save
         </Button>
       }>
       <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
         Doctors you give consent to will see this before your consultation.
       </Text>
+
+      <Group label="Blood group">
+        <Card.Content>
+          <BloodGroupPicker value={blood} onChange={setBlood} />
+        </Card.Content>
+      </Group>
 
       <Group label="Allergies">
         <TagEditor items={allergies} onChange={setAllergies} placeholder="e.g. Sulfa drugs" />

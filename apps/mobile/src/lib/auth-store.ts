@@ -21,6 +21,14 @@ export type Registration = {
 
 export type OtpMode = 'login' | 'register' | 'reset';
 
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] as const;
+
+/** fields the user changed in Edit profile / medical info (merged over the profile) */
+export type ProfileEdits = Partial<{ fullName: string; email: string; dob: string; gender: Gender; bloodGroup: string | null }>;
+
+/** demo patient's date of birth (matches patient.age) */
+const DEMO_DOB = '12/03/1992';
+
 type AuthState = {
   loggedIn: boolean;
   phone: string | null;
@@ -30,9 +38,10 @@ type AuthState = {
   profile: Registration | null;
   /** reset flow: true once the OTP was verified, so a new password may be set */
   resetVerified: boolean;
+  edits: ProfileEdits;
 };
 
-const initial: AuthState = { loggedIn: false, phone: null, mode: 'login', profile: null, resetVerified: false };
+const initial: AuthState = { loggedIn: false, phone: null, mode: 'login', profile: null, resetVerified: false, edits: {} };
 let state: AuthState = initial;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -96,6 +105,11 @@ export const authStore = {
     emit();
     return true;
   },
+  /** save profile changes (TODO: PATCH /patients/me once the API is connected) */
+  updateProfile: (patch: ProfileEdits) => {
+    state = { ...state, edits: { ...state.edits, ...patch } };
+    emit();
+  },
   logout: () => {
     state = initial;
     emit();
@@ -126,17 +140,21 @@ export function useAuth() {
 
 /** Name/phone to show in the app: the registered profile, else the demo patient. */
 export function useCurrentUser() {
-  const { profile, phone } = useAuth();
-  const fullName = profile?.fullName ?? patient.fullName;
+  const { profile, phone, edits } = useAuth();
+  const fullName = edits.fullName ?? profile?.fullName ?? patient.fullName;
+  const dob = edits.dob ?? profile?.dob ?? DEMO_DOB;
   const parts = fullName.trim().split(/\s+/);
   return {
     fullName,
     firstName: parts[0],
     initials: (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase(),
     phone: phone ? formatBdPhone(phone) : patient.phone,
-    age: profile ? ageFromDob(profile.dob) : patient.age,
-    /** not collected at sign-up; the user adds it in Edit profile */
-    bloodGroup: profile ? null : patient.bloodGroup,
+    dob,
+    age: ageFromDob(dob),
+    gender: edits.gender ?? profile?.gender ?? ('male' as Gender),
+    email: edits.email ?? profile?.email ?? '',
+    /** not collected at sign-up; the user adds it in Edit profile or medical info */
+    bloodGroup: edits.bloodGroup !== undefined ? edits.bloodGroup : profile ? null : patient.bloodGroup,
     isNew: !!profile,
   };
 }
