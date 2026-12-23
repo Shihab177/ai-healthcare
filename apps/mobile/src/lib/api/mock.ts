@@ -6,7 +6,8 @@
  * exercise the UI. It is not a clinical reference.
  */
 import { appointmentsStore, bookingDays, slotsFor } from '@/lib/appointments-store';
-import { doctors, todaysMedications } from '@/lib/mock-data';
+import { currentMedicalInfo, currentMedications } from '@/lib/auth-store';
+import { doctors } from '@/lib/mock-data';
 import { detectEmergency } from '@/lib/red-flags';
 
 import { ApiError } from './client';
@@ -148,8 +149,8 @@ const INTERACTIONS = [
     description: 'Taking these together increases the risk of bleeding.',
   },
 ];
-/** demo patient profile (matches the Medical info screen) */
-const DEMO_ALLERGIES = ['Penicillin'];
+/** allergies saved in the patient's medical info */
+const patientAllergies = () => currentMedicalInfo().allergies;
 const DEMO_SOURCE = 'Demo data, not for clinical use';
 
 const cleanName = (n: string) =>
@@ -164,7 +165,7 @@ function resolve(input: string) {
 
 export async function drugCheck(req: DrugCheckRequest): Promise<DrugCheckResponse> {
   await wait(1000);
-  const names = [...new Set([...req.medicines, ...(req.includeMyMedications ? todaysMedications.map((m) => m.name) : [])])];
+  const names = [...new Set([...req.medicines, ...(req.includeMyMedications ? currentMedications().map((m) => m.name) : [])])];
   const resolved = names.map((n) => ({ n, r: resolve(n) }));
   const ok = resolved.flatMap(({ r }) => (r ? [r] : []));
   const couldNotCheck = resolved.filter(({ r }) => !r).map(({ n }) => n);
@@ -184,7 +185,7 @@ export async function drugCheck(req: DrugCheckRequest): Promise<DrugCheckRespons
       findings.push({ id: `dup-${id}`, type: 'DUPLICATE', severity: 'MAJOR', medicines: list.map((r) => r.input), description: `These contain the same ingredient (${list[0].generic.name}). Taking them together can mean a double dose.`, source: 'Brand–generic mapping', explanation: null });
     }
   });
-  for (const allergen of DEMO_ALLERGIES) {
+  for (const allergen of patientAllergies()) {
     for (const r of ok) {
       if ([r.generic.name, r.generic.drugClass].some((x) => x?.toLowerCase().includes(allergen.toLowerCase()))) {
         findings.push({ id: `al-${r.generic.id}`, type: 'ALLERGY', severity: 'CONTRAINDICATED', medicines: [r.input], description: `Your profile lists an allergy to "${allergen}". ${r.input} contains ${r.generic.name} (${r.generic.drugClass}).`, source: 'Patient allergy record', explanation: null });
@@ -228,12 +229,15 @@ export async function drugCheck(req: DrugCheckRequest): Promise<DrugCheckRespons
 export async function searchMedicines(q: string): Promise<MedicineSearchResponse> {
   await wait(300);
   const s = q.trim().toLowerCase();
+  const brands = BRANDS.filter((b) => b.brandName.toLowerCase().startsWith(s));
+  const genericIds = new Set(brands.map((b) => b.genericId));
   return {
-    brands: BRANDS.filter((b) => b.brandName.toLowerCase().startsWith(s)).map((b) => {
+    brands: brands.map((b) => {
       const g = GENERICS.find((x) => x.id === b.genericId)!;
       return { id: b.id, brandName: b.brandName, strength: b.strength, dosageForm: b.dosageForm, manufacturer: b.manufacturer, generic: { id: g.id, name: g.name } };
     }),
-    generics: GENERICS.filter((g) => g.name.toLowerCase().startsWith(s)),
+    // name matches, plus the generic behind each matched brand (e.g. "napa" → Paracetamol)
+    generics: GENERICS.filter((g) => g.name.toLowerCase().startsWith(s) || genericIds.has(g.id)),
   };
 }
 
@@ -243,7 +247,7 @@ export async function medicineGuide(genericId: string, language: 'bn' | 'en'): P
   if (!g) throw notFound('Medicine');
   const base = {
     generic: g,
-    commonBrands: BRANDS.filter((b) => b.genericId === g.id).map((b) => b.brandName),
+    commonBrands: BRANDS.filter((b) => b.genericId === g.id).map(({ genericId: _, ...b }) => b),
     language,
     disclaimer: DISCLAIMER,
   };
@@ -322,8 +326,8 @@ export async function getIntakeQuestions(appointmentId: string): Promise<IntakeQ
   return {
     questions: [...BASE_QUESTIONS, ...(doctor?.specialty === 'Cardiology' ? CARDIO_QUESTIONS : [])],
     prefill: {
-      current_medicines: todaysMedications.map((m) => m.name),
-      allergies: DEMO_ALLERGIES,
+      current_medicines: currentMedications().map((m) => m.name),
+      allergies: patientAllergies(),
       ...(a.reason ? { chief_complaint: a.reason } : {}),
     },
   };

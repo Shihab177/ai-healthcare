@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Dialog, Divider, List, Portal, Snackbar, Text } from 'react-native-paper';
 
 import { Screen } from '@/components/screen';
@@ -16,6 +16,7 @@ const groups: { label: string; items: Item[] }[] = [
     label: 'Health',
     items: [
       { title: 'Personal & medical info', description: 'Allergies, conditions, emergency contact', icon: 'card-account-details-outline', href: '/account/medical-info' },
+      { title: 'My medicines', description: 'Medicines you take now', icon: 'pill', href: '/account/medicines' },
       { title: 'Family members', description: 'Manage profiles for your family', icon: 'account-group-outline', href: '/account/family' },
       { title: 'Medication reminders', icon: 'alarm', href: '/account/reminders' },
     ],
@@ -64,7 +65,11 @@ export default function ProfileScreen() {
             </Button>
           </Card.Content>
           <View style={[styles.facts, { backgroundColor: colors.surfaceVariant }]}>
-            <Fact label="Blood group" value={user.bloodGroup ?? '—'} />
+            {user.bloodGroup ? (
+              <Fact label="Blood group" value={user.bloodGroup} />
+            ) : (
+              <Fact label="Blood group" value="+ Add" accent onPress={() => go('/account/edit')} />
+            )}
             <Fact label="Age" value={`${user.age} yrs`} />
             <Fact label="Records" value="5" />
           </View>
@@ -125,17 +130,22 @@ export default function ProfileScreen() {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, accent, onPress }: { label: string; value: string; accent?: boolean; onPress?: () => void }) {
   const { colors } = useAppTheme();
   return (
-    <View style={styles.fact}>
-      <Text variant="titleMedium" style={styles.bold}>
+    <Pressable
+      style={styles.fact}
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `Add your ${label.toLowerCase()}` : undefined}>
+      <Text variant="titleMedium" style={[styles.bold, accent && { color: colors.primary }]}>
         {value}
       </Text>
       <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

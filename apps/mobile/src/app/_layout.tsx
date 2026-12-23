@@ -57,6 +57,7 @@ function ThemedApp() {
             <Stack.Screen name="doctor" />
             <Stack.Screen name="appointment" />
             <Stack.Screen name="care" />
+            <Stack.Screen name="health" />
             <Stack.Screen name="notifications" />
           </Stack.Protected>
         </Stack>

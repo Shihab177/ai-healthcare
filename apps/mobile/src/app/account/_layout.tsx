@@ -18,6 +18,7 @@ export default function AccountLayout() {
       }}>
       <Stack.Screen name="edit" options={{ title: 'Edit profile' }} />
       <Stack.Screen name="medical-info" options={{ title: 'Personal & medical info' }} />
+      <Stack.Screen name="medicines" options={{ title: 'My medicines' }} />
       <Stack.Screen name="family" options={{ title: 'Family members' }} />
       <Stack.Screen name="reminders" options={{ title: 'Medication reminders' }} />
       <Stack.Screen name="consent" options={{ title: 'Consent management' }} />

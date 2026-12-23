@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-import { patient } from '@/lib/mock-data';
+import { demoReadings, newReadingId, readingsOf, type NewReading, type Reading } from '@/lib/health';
+import { patient, todaysMedications, type Medication } from '@/lib/mock-data';
 
 /**
  * Demo auth state until the Express auth API is connected.
@@ -21,6 +22,58 @@ export type Registration = {
 
 export type OtpMode = 'login' | 'register' | 'reset';
 
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] as const;
+
+export type MedicalInfo = {
+  allergies: string[];
+  conditions: string[];
+  heightCm: number | null;
+  emergencyContact: { name: string; relation: string; phone: string } | null; // phone in +8801XXXXXXXXX
+};
+
+/** fields the user changed in Edit profile / medical info (merged over the profile) */
+export type ProfileEdits = Partial<{
+  fullName: string;
+  email: string;
+  dob: string;
+  gender: Gender;
+  bloodGroup: string | null;
+  medical: MedicalInfo;
+  /** medicines the patient takes now (drives Home, reminders and the medicine check) */
+  medications: Medication[];
+  /** health overview readings (BP, sugar, weight, heart rate); weight lives only here */
+  readings: Reading[];
+}>;
+
+/** the demo patient's record; a newly registered user starts with nothing */
+const DEMO_MEDICAL: MedicalInfo = {
+  allergies: ['Penicillin', 'Dust'],
+  conditions: ['High blood pressure', 'Type 2 diabetes'],
+  heightCm: 172,
+  emergencyContact: { name: 'Nasrin Ahmed', relation: 'Wife', phone: '+8801811223344' },
+};
+const EMPTY_MEDICAL: MedicalInfo = { allergies: [], conditions: [], heightCm: null, emergencyContact: null };
+
+/** current user's medicines, outside React (used by the demo API) */
+export function currentMedications(s: AuthState = state): Medication[] {
+  return s.edits.medications ?? (s.profile ? [] : todaysMedications);
+}
+
+const DEMO_READINGS = demoReadings();
+
+/** current user's health readings, outside React */
+export function currentReadings(s: AuthState = state): Reading[] {
+  return s.edits.readings ?? (s.profile ? [] : DEMO_READINGS);
+}
+
+/** current user's medical info, outside React (used by the demo API) */
+export function currentMedicalInfo(s: AuthState = state): MedicalInfo {
+  return s.edits.medical ?? (s.profile ? EMPTY_MEDICAL : DEMO_MEDICAL);
+}
+
+/** demo patient's date of birth (matches patient.age) */
+const DEMO_DOB = '12/03/1992';
+
 type AuthState = {
   loggedIn: boolean;
   phone: string | null;
@@ -30,9 +83,10 @@ type AuthState = {
   profile: Registration | null;
   /** reset flow: true once the OTP was verified, so a new password may be set */
   resetVerified: boolean;
+  edits: ProfileEdits;
 };
 
-const initial: AuthState = { loggedIn: false, phone: null, mode: 'login', profile: null, resetVerified: false };
+const initial: AuthState = { loggedIn: false, phone: null, mode: 'login', profile: null, resetVerified: false, edits: {} };
 let state: AuthState = initial;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -96,6 +150,25 @@ export const authStore = {
     emit();
     return true;
   },
+  /** save profile changes (TODO: PATCH /patients/me once the API is connected) */
+  updateProfile: (patch: ProfileEdits) => {
+    state = { ...state, edits: { ...state.edits, ...patch } };
+    emit();
+  },
+  addReading: (r: NewReading) => {
+    const readings = [...currentReadings(), { ...r, id: newReadingId() } as Reading];
+    state = { ...state, edits: { ...state.edits, readings } };
+    emit();
+  },
+  removeReading: (id: string) => {
+    const readings = currentReadings().filter((r) => r.id !== id);
+    state = { ...state, edits: { ...state.edits, readings } };
+    emit();
+  },
+  setMedications: (medications: Medication[]) => {
+    state = { ...state, edits: { ...state.edits, medications } };
+    emit();
+  },
   logout: () => {
     state = initial;
     emit();
@@ -126,17 +199,27 @@ export function useAuth() {
 
 /** Name/phone to show in the app: the registered profile, else the demo patient. */
 export function useCurrentUser() {
-  const { profile, phone } = useAuth();
-  const fullName = profile?.fullName ?? patient.fullName;
+  const auth = useAuth();
+  const { profile, phone, edits } = auth;
+  const fullName = edits.fullName ?? profile?.fullName ?? patient.fullName;
+  const dob = edits.dob ?? profile?.dob ?? DEMO_DOB;
   const parts = fullName.trim().split(/\s+/);
   return {
     fullName,
     firstName: parts[0],
     initials: (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase(),
     phone: phone ? formatBdPhone(phone) : patient.phone,
-    age: profile ? ageFromDob(profile.dob) : patient.age,
-    /** not collected at sign-up; the user adds it in Edit profile */
-    bloodGroup: profile ? null : patient.bloodGroup,
+    dob,
+    age: ageFromDob(dob),
+    gender: edits.gender ?? profile?.gender ?? ('male' as Gender),
+    email: edits.email ?? profile?.email ?? '',
+    /** not collected at sign-up; the user adds it in Edit profile or medical info */
+    bloodGroup: edits.bloodGroup !== undefined ? edits.bloodGroup : profile ? null : patient.bloodGroup,
+    medical: currentMedicalInfo(auth),
+    medications: currentMedications(auth),
+    readings: currentReadings(auth),
+    /** latest weight reading (the single source for weight) */
+    weightKg: readingsOf(currentReadings(auth), 'weight')[0]?.kg ?? null,
     isNew: !!profile,
   };
 }

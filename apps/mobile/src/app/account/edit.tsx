@@ -1,38 +1,50 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Avatar, Button, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 
+import { BloodGroupPicker } from '@/components/blood-group-picker';
 import { SubScreen } from '@/components/sub-screen';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { patient } from '@/lib/mock-data';
+import { authStore, dobError, maskDob, useCurrentUser, type Gender } from '@/lib/auth-store';
 import { spacing } from '@/theme';
-
-const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
 export default function EditProfileScreen() {
   const { colors } = useAppTheme();
-  const [name, setName] = useState(patient.fullName);
-  const [phone, setPhone] = useState(patient.phone);
-  const [email, setEmail] = useState('');
-  const [dob, setDob] = useState('12/03/1992');
-  const [gender, setGender] = useState('male');
-  const [blood, setBlood] = useState(patient.bloodGroup);
+  const user = useCurrentUser();
+  const [name, setName] = useState(user.fullName);
+  const [email, setEmail] = useState(user.email);
+  const [dob, setDob] = useState(user.dob);
+  const [gender, setGender] = useState<Gender>(user.gender);
+  const [blood, setBlood] = useState<string | null>(user.bloodGroup);
   const [snack, setSnack] = useState<string | null>(null);
 
   const nameError = name.trim().length < 2;
   const emailError = email.length > 0 && !/^\S+@\S+\.\S+$/.test(email);
+  const dobMsg = dobError(dob);
+
+  const save = () => {
+    authStore.updateProfile({
+      fullName: name.trim(),
+      email: email.trim(),
+      dob,
+      gender,
+      bloodGroup: blood,
+    });
+    router.back();
+  };
 
   return (
     <SubScreen
       snackbar={snack}
       onDismissSnackbar={() => setSnack(null)}
       footer={
-        <Button mode="contained" disabled={nameError || emailError} onPress={() => setSnack('Profile saved')}>
+        <Button mode="contained" disabled={nameError || emailError || !!dobMsg} onPress={save}>
           Save changes
         </Button>
       }>
       <View style={styles.avatarBox}>
-        <Avatar.Text size={88} label="RA" style={{ backgroundColor: colors.primaryContainer }} color={colors.onPrimaryContainer} />
+        <Avatar.Text size={88} label={user.initials} style={{ backgroundColor: colors.primaryContainer }} color={colors.onPrimaryContainer} />
         <Button mode="text" icon="camera-outline" onPress={() => setSnack('Photo upload will use the camera or gallery')}>
           Change photo
         </Button>
@@ -45,7 +57,12 @@ export default function EditProfileScreen() {
             Please enter your name
           </HelperText>
         </View>
-        <TextInput mode="outlined" label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" left={<TextInput.Icon icon="phone-outline" />} />
+        <View>
+          <TextInput mode="outlined" label="Mobile number" value={user.phone} disabled left={<TextInput.Icon icon="phone-outline" />} />
+          <HelperText type="info" visible>
+            Your number is used to log in, so it can&apos;t be changed here.
+          </HelperText>
+        </View>
         <View>
           <TextInput
             mode="outlined"
@@ -61,13 +78,27 @@ export default function EditProfileScreen() {
             Enter a valid email address
           </HelperText>
         </View>
-        <TextInput mode="outlined" label="Date of birth (DD/MM/YYYY)" value={dob} onChangeText={setDob} left={<TextInput.Icon icon="calendar-outline" />} />
+        <View>
+          <TextInput
+            mode="outlined"
+            label="Date of birth (DD/MM/YYYY)"
+            value={dob}
+            onChangeText={(t) => setDob(maskDob(t))}
+            keyboardType="number-pad"
+            maxLength={10}
+            error={!!dobMsg}
+            left={<TextInput.Icon icon="calendar-outline" />}
+          />
+          <HelperText type="error" visible={!!dobMsg}>
+            {dobMsg}
+          </HelperText>
+        </View>
 
         <View style={styles.field}>
           <Text variant="labelLarge">Gender</Text>
           <SegmentedButtons
             value={gender}
-            onValueChange={setGender}
+            onValueChange={(v) => setGender(v as Gender)}
             buttons={[
               { value: 'male', label: 'Male' },
               { value: 'female', label: 'Female' },
@@ -78,19 +109,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.field}>
           <Text variant="labelLarge">Blood group</Text>
-          <View style={styles.bloodGrid}>
-            {bloodGroups.map((b) => (
-              <Button
-                key={b}
-                mode={blood === b ? 'contained' : 'outlined'}
-                compact
-                onPress={() => setBlood(b)}
-                style={styles.bloodBtn}
-                accessibilityState={{ selected: blood === b }}>
-                {b}
-              </Button>
-            ))}
-          </View>
+          <BloodGroupPicker value={blood} onChange={setBlood} />
         </View>
       </View>
     </SubScreen>
@@ -101,6 +120,4 @@ const styles = StyleSheet.create({
   avatarBox: { alignItems: 'center', gap: spacing.xs },
   form: { gap: spacing.sm },
   field: { gap: spacing.sm, marginTop: spacing.sm },
-  bloodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  bloodBtn: { minWidth: 64 },
 });

@@ -11,7 +11,7 @@ import { useAppTheme } from '@/hooks/use-app-theme';
 import { api } from '@/lib/api/endpoints';
 import type { DrugFinding, FindingSeverity } from '@/lib/api/types';
 import { useLocalize } from '@/lib/localize';
-import { todaysMedications } from '@/lib/mock-data';
+import { useCurrentUser } from '@/lib/auth-store';
 import { useRequest } from '@/lib/use-request';
 import { radius, spacing } from '@/theme';
 
@@ -33,6 +33,8 @@ export default function DrugCheckScreen() {
   const { t, language } = useLocalize();
   const [draft, setDraft] = useState('');
   const [medicines, setMedicines] = useState<string[]>([]);
+  const { medications: myMeds, medical } = useCurrentUser();
+  const allergies = medical.allergies;
   const [includeMine, setIncludeMine] = useState(true);
   const req = useRequest(api.drugCheck);
   const result = req.data;
@@ -45,8 +47,8 @@ export default function DrugCheckScreen() {
     setDraft('');
   };
 
-  const check = () => req.run({ medicines, includeMyMedications: includeMine, explain: true, language });
-  const canCheck = medicines.length > 0 || (includeMine && todaysMedications.length > 0);
+  const check = () => req.run({ medicines, includeMyMedications: includeMine && myMeds.length > 0, explain: true, language });
+  const canCheck = medicines.length > 0 || (includeMine && myMeds.length > 0);
 
   if (req.loading) {
     return (
@@ -195,19 +197,40 @@ export default function DrugCheckScreen() {
           <View style={styles.flex}>
             <Text variant="bodyLarge">Include my current medicines</Text>
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-              {todaysMedications.map((m) => m.name).join(', ')}
+              {myMeds.length ? myMeds.map((m) => m.name).join(', ') : 'None added yet'}
             </Text>
           </View>
-          <Switch value={includeMine} onValueChange={setIncludeMine} accessibilityLabel="Include my current medicines" />
+          <Switch
+            value={includeMine && myMeds.length > 0}
+            onValueChange={setIncludeMine}
+            disabled={myMeds.length === 0}
+            accessibilityLabel="Include my current medicines"
+          />
+        </View>
+        <Divider />
+        <View style={styles.toggleRow}>
+          <Icon name="pill" size={20} color={colors.primary} />
+          <Text variant="bodySmall" style={[styles.flex, { color: colors.onSurfaceVariant }]}>
+            Add or remove your current medicines.
+          </Text>
+          <Button compact onPress={() => router.push('/account/medicines')}>
+            Manage
+          </Button>
         </View>
         <Divider />
         <View style={styles.toggleRow}>
           <Icon name="allergy" size={20} color={colors.primary} />
-          <Text variant="bodySmall" style={[styles.flex, { color: colors.onSurfaceVariant }]}>
-            Allergies come from your medical info.
-          </Text>
-          <Button compact onPress={() => router.push('/account/medical-info')}>
-            Edit
+          <View style={styles.flex}>
+            <Text variant="bodyLarge">My allergies</Text>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+              {allergies.length ? allergies.join(', ') : 'None set'}
+            </Text>
+          </View>
+          <Button
+            compact
+            onPress={() => router.push('/account/medical-info')}
+            accessibilityLabel={allergies.length ? 'Edit allergies' : 'Add allergies'}>
+            {allergies.length ? 'Edit' : 'Add'}
           </Button>
         </View>
       </Group>

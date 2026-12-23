@@ -56,26 +56,6 @@ export const todaysMedications: Medication[] = [
   { id: 'm3', name: 'Atorvastatin', dose: '10 mg · 1 tablet', time: '10:00 PM', taken: false },
 ];
 
-export type MetricStatus = 'normal' | 'watch' | 'high';
-
-export type Metric = {
-  id: string;
-  label: string;
-  value: string;
-  unit: string;
-  icon: string;
-  status: MetricStatus;
-  statusLabel: string;
-  updated: string;
-};
-
-export const metrics: Metric[] = [
-  { id: 'bp', label: 'Blood pressure', value: '132/86', unit: 'mmHg', icon: 'heart-pulse', status: 'watch', statusLabel: 'Slightly high', updated: 'Today, 8:10 AM' },
-  { id: 'sugar', label: 'Blood sugar', value: '6.4', unit: 'mmol/L', icon: 'water', status: 'normal', statusLabel: 'Normal', updated: 'Today, 7:45 AM' },
-  { id: 'weight', label: 'Weight', value: '74.2', unit: 'kg', icon: 'scale-bathroom', status: 'normal', statusLabel: 'Normal', updated: 'Yesterday' },
-  { id: 'pulse', label: 'Heart rate', value: '78', unit: 'bpm', icon: 'heart-outline', status: 'normal', statusLabel: 'Normal', updated: 'Today, 8:10 AM' },
-];
-
 export type RecordKind = 'report' | 'prescription' | 'imaging';
 
 export type MedicalRecord = {

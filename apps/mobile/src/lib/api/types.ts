@@ -84,15 +84,17 @@ export type DrugCheckResponse = {
 
 // ───────── 4.10 Medicine guide ─────────
 
+export type MedicineBrand = {
+  id: string;
+  brandName: string;
+  strength: string | null;
+  dosageForm: string | null;
+  manufacturer: string | null;
+};
+
 export type MedicineSearchResponse = {
-  brands: {
-    id: string;
-    brandName: string;
-    strength: string | null;
-    dosageForm: string | null;
-    manufacturer: string | null;
-    generic: { id: string; name: string };
-  }[];
+  brands: (MedicineBrand & { generic: { id: string; name: string } })[];
+  /** generics whose name matches, plus the generic of every matched brand */
   generics: { id: string; name: string; drugClass: string | null }[];
 };
 
@@ -108,7 +110,7 @@ export type MedicineGuide = {
 
 export type MedicineGuideResponse = {
   generic: { id: string; name: string; drugClass: string | null };
-  commonBrands: string[];
+  commonBrands: MedicineBrand[];
   /** false when no clinician-reviewed source exists: no AI text is generated then */
   available: boolean;
   message: Localized | null;

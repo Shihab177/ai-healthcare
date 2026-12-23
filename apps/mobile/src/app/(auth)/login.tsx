@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/icon';
 import { PasswordInput } from '@/components/password-input';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { authStore, DEMO_ACCOUNT, DEMO_OTP, normalizeBdPhone } from '@/lib/auth-store';
+import { authStore, normalizeBdPhone } from '@/lib/auth-store';
 import { languageNames, settingsStore, useSettings } from '@/lib/settings-store';
 import { radius, spacing } from '@/theme';
 import { useThemeMode } from '@/theme/theme-mode';
@@ -27,7 +27,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'password' | 'otp' | null>(null);
+  const [busy, setBusy] = useState<'password' | null>(null);
 
   const normalized = normalizeBdPhone(phone);
   const showError = touched && phone.length > 0 && !normalized;
@@ -45,18 +45,6 @@ export default function LoginScreen() {
       const err = authStore.loginWithPassword(normalized, password);
       setBusy(null);
       setLoginError(err); // on success the root guard opens the app
-    }, 600);
-  };
-
-  const loginWithOtp = () => {
-    setTouched(true);
-    if (!normalized) return;
-    setBusy('otp');
-    // simulate the OTP request round-trip
-    setTimeout(() => {
-      authStore.requestOtp(normalized);
-      setBusy(null);
-      router.push('/otp');
     }, 600);
   };
 
@@ -154,24 +142,6 @@ export default function LoginScreen() {
             Log in
           </Button>
 
-          <View style={styles.dividerRow}>
-            <View style={[styles.line, { backgroundColor: colors.outlineVariant }]} />
-            <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
-              or
-            </Text>
-            <View style={[styles.line, { backgroundColor: colors.outlineVariant }]} />
-          </View>
-
-          <Button
-            mode="outlined"
-            icon="message-text-lock-outline"
-            onPress={loginWithOtp}
-            loading={busy === 'otp'}
-            disabled={!!busy}
-            contentStyle={styles.bigButton}>
-            {busy === 'otp' ? 'Sending code…' : 'Log in with OTP'}
-          </Button>
-
           <View style={styles.registerRow}>
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
               New to AI Healthcare?
@@ -180,13 +150,6 @@ export default function LoginScreen() {
               Create account
             </Button>
           </View>
-        </View>
-
-        <View style={[styles.demo, { backgroundColor: colors.warningContainer }]}>
-          <Icon name="information-outline" size={16} color={colors.onWarning} />
-          <Text variant="bodySmall" style={[styles.flex, { color: colors.onWarning }]}>
-            Demo account: 01712345678 · password {DEMO_ACCOUNT.password} · OTP {DEMO_OTP}
-          </Text>
         </View>
 
         {/* highlights */}
@@ -227,10 +190,7 @@ const styles = StyleSheet.create({
   bigButton: { height: 52 },
   bigLabel: { fontSize: 16 },
   helper: { minHeight: 20 },
-  demo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, marginTop: -spacing.sm },
   pwRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.md },
-  line: { flex: 1, height: StyleSheet.hairlineWidth },
   registerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   highlights: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   highlight: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
