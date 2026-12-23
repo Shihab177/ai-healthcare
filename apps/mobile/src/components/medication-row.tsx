@@ -21,7 +21,7 @@ export function MedicationRow({ med, onToggle }: { med: Medication; onToggle: ()
           {med.name}
         </Text>
         <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-          {med.time} · {med.dose}
+          {[med.time, med.dose].filter(Boolean).join(' · ')}
         </Text>
       </View>
       <Pressable

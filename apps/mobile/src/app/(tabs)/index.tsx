@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Avatar, Badge, Card, Divider, IconButton, List, Text } from 'react-native-paper';
 
@@ -10,9 +9,9 @@ import { QuickAction } from '@/components/quick-action';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { useCurrentUser } from '@/lib/auth-store';
+import { authStore, useCurrentUser } from '@/lib/auth-store';
 import { upcomingAppointments, useAppointments } from '@/lib/appointments-store';
-import { metrics, todaysMedications } from '@/lib/mock-data';
+import { metrics } from '@/lib/mock-data';
 import { useUnreadCount } from '@/lib/notifications-store';
 import { spacing } from '@/theme';
 import { useThemeMode } from '@/theme/theme-mode';
@@ -21,7 +20,7 @@ export default function HomeScreen() {
   const { colors } = useAppTheme();
   const { scheme, toggle } = useThemeMode();
   const user = useCurrentUser();
-  const [meds, setMeds] = useState(todaysMedications);
+  const meds = user.medications;
   const taken = meds.filter((m) => m.taken).length;
   const { appointments } = useAppointments();
   const [next, ...later] = upcomingAppointments(appointments);
@@ -116,17 +115,31 @@ export default function HomeScreen() {
 
       {/* medications */}
       <View>
-        <SectionHeader title="Today's medicines" actionLabel={`${taken}/${meds.length} taken`} />
+        <SectionHeader
+          title="Today's medicines"
+          actionLabel={meds.length ? `${taken}/${meds.length} taken` : 'Add'}
+          onAction={meds.length ? undefined : () => router.push('/account/medicines')}
+        />
         <Card mode="outlined" style={{ borderColor: colors.outlineVariant, backgroundColor: colors.surface }}>
-          <Card.Content>
-            {meds.map((m) => (
-              <MedicationRow
-                key={m.id}
-                med={m}
-                onToggle={() => setMeds((all) => all.map((x) => (x.id === m.id ? { ...x, taken: !x.taken } : x)))}
-              />
-            ))}
-          </Card.Content>
+          {meds.length ? (
+            <Card.Content>
+              {meds.map((m) => (
+                <MedicationRow
+                  key={m.id}
+                  med={m}
+                  onToggle={() => authStore.setMedications(meds.map((x) => (x.id === m.id ? { ...x, taken: !x.taken } : x)))}
+                />
+              ))}
+            </Card.Content>
+          ) : (
+            <List.Item
+              title="No medicines added"
+              description="Add the medicines you take to track them here"
+              left={(p) => <List.Icon {...p} icon="pill" color={colors.primary} />}
+              right={(p) => <List.Icon {...p} icon="chevron-right" />}
+              onPress={() => router.push('/account/medicines')}
+            />
+          )}
         </Card>
       </View>
 

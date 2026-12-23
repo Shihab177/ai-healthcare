@@ -6,8 +6,8 @@
  * exercise the UI. It is not a clinical reference.
  */
 import { appointmentsStore, bookingDays, slotsFor } from '@/lib/appointments-store';
-import { currentMedicalInfo } from '@/lib/auth-store';
-import { doctors, todaysMedications } from '@/lib/mock-data';
+import { currentMedicalInfo, currentMedications } from '@/lib/auth-store';
+import { doctors } from '@/lib/mock-data';
 import { detectEmergency } from '@/lib/red-flags';
 
 import { ApiError } from './client';
@@ -165,7 +165,7 @@ function resolve(input: string) {
 
 export async function drugCheck(req: DrugCheckRequest): Promise<DrugCheckResponse> {
   await wait(1000);
-  const names = [...new Set([...req.medicines, ...(req.includeMyMedications ? todaysMedications.map((m) => m.name) : [])])];
+  const names = [...new Set([...req.medicines, ...(req.includeMyMedications ? currentMedications().map((m) => m.name) : [])])];
   const resolved = names.map((n) => ({ n, r: resolve(n) }));
   const ok = resolved.flatMap(({ r }) => (r ? [r] : []));
   const couldNotCheck = resolved.filter(({ r }) => !r).map(({ n }) => n);
@@ -326,7 +326,7 @@ export async function getIntakeQuestions(appointmentId: string): Promise<IntakeQ
   return {
     questions: [...BASE_QUESTIONS, ...(doctor?.specialty === 'Cardiology' ? CARDIO_QUESTIONS : [])],
     prefill: {
-      current_medicines: todaysMedications.map((m) => m.name),
+      current_medicines: currentMedications().map((m) => m.name),
       allergies: patientAllergies(),
       ...(a.reason ? { chief_complaint: a.reason } : {}),
     },

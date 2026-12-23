@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { patient } from '@/lib/mock-data';
+import { patient, todaysMedications, type Medication } from '@/lib/mock-data';
 
 /**
  * Demo auth state until the Express auth API is connected.
@@ -39,6 +39,8 @@ export type ProfileEdits = Partial<{
   gender: Gender;
   bloodGroup: string | null;
   medical: MedicalInfo;
+  /** medicines the patient takes now (drives Home, reminders and the medicine check) */
+  medications: Medication[];
 }>;
 
 /** the demo patient's record; a newly registered user starts with nothing */
@@ -50,6 +52,11 @@ const DEMO_MEDICAL: MedicalInfo = {
   emergencyContact: { name: 'Nasrin Ahmed', relation: 'Wife', phone: '+8801811223344' },
 };
 const EMPTY_MEDICAL: MedicalInfo = { allergies: [], conditions: [], heightCm: null, weightKg: null, emergencyContact: null };
+
+/** current user's medicines, outside React (used by the demo API) */
+export function currentMedications(s: AuthState = state): Medication[] {
+  return s.edits.medications ?? (s.profile ? [] : todaysMedications);
+}
 
 /** current user's medical info, outside React (used by the demo API) */
 export function currentMedicalInfo(s: AuthState = state): MedicalInfo {
@@ -140,6 +147,10 @@ export const authStore = {
     state = { ...state, edits: { ...state.edits, ...patch } };
     emit();
   },
+  setMedications: (medications: Medication[]) => {
+    state = { ...state, edits: { ...state.edits, medications } };
+    emit();
+  },
   logout: () => {
     state = initial;
     emit();
@@ -187,6 +198,7 @@ export function useCurrentUser() {
     /** not collected at sign-up; the user adds it in Edit profile or medical info */
     bloodGroup: edits.bloodGroup !== undefined ? edits.bloodGroup : profile ? null : patient.bloodGroup,
     medical: currentMedicalInfo(auth),
+    medications: currentMedications(auth),
     isNew: !!profile,
   };
 }

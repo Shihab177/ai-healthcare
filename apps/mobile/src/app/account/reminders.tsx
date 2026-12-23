@@ -1,42 +1,50 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Divider, List, Switch, Text } from 'react-native-paper';
 
 import { Group, SubScreen } from '@/components/sub-screen';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { todaysMedications } from '@/lib/mock-data';
+import { useCurrentUser } from '@/lib/auth-store';
 import { spacing } from '@/theme';
 
 export default function RemindersScreen() {
   const { colors } = useAppTheme();
-  const [enabled, setEnabled] = useState<Record<string, boolean>>(
-    Object.fromEntries(todaysMedications.map((m) => [m.id, true])),
-  );
+  const { medications } = useCurrentUser();
+  // reminders are on unless the user turned one off
+  const [off, setOff] = useState<Record<string, boolean>>({});
   const [refill, setRefill] = useState(true);
   const [sound, setSound] = useState(true);
   const [snack, setSnack] = useState<string | null>(null);
 
   const toggle = (id: string, name: string) => {
-    setEnabled((e) => {
-      const next = !e[id];
-      setSnack(`${name} reminder ${next ? 'on' : 'off'}`);
-      return { ...e, [id]: next };
-    });
+    const next = !!off[id];
+    setOff((o) => ({ ...o, [id]: !next }));
+    setSnack(`${name} reminder ${next ? 'on' : 'off'}`);
   };
 
   return (
     <SubScreen snackbar={snack} onDismissSnackbar={() => setSnack(null)}>
       <Group label="Daily reminders">
-        {todaysMedications.map((m, i) => (
+        {medications.length === 0 ? (
+          <List.Item
+            title="No medicines yet"
+            description="Add your medicines to get reminders"
+            left={(p) => <List.Icon {...p} icon="pill-off" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/account/medicines')}
+          />
+        ) : null}
+        {medications.map((m, i) => (
           <View key={m.id}>
             {i > 0 ? <Divider /> : null}
             <List.Item
               title={m.name}
-              description={`${m.time} · ${m.dose}`}
+              description={[m.time, m.dose].filter(Boolean).join(' · ') || undefined}
               left={(p) => <List.Icon {...p} icon="pill" color={colors.primary} />}
               right={() => (
                 <Switch
-                  value={enabled[m.id]}
+                  value={!off[m.id]}
                   onValueChange={() => toggle(m.id, m.name)}
                   accessibilityLabel={`${m.name} reminder`}
                 />
@@ -62,7 +70,7 @@ export default function RemindersScreen() {
       </Group>
 
       <Text variant="bodySmall" style={[styles.note, { color: colors.onSurfaceVariant }]}>
-        Reminders come from your prescriptions. To change a dose, ask your doctor.
+        Reminders follow your medicine list in My medicines. To change a dose, ask your doctor.
       </Text>
     </SubScreen>
   );

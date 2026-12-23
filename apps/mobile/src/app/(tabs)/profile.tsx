@@ -16,6 +16,7 @@ const groups: { label: string; items: Item[] }[] = [
     label: 'Health',
     items: [
       { title: 'Personal & medical info', description: 'Allergies, conditions, emergency contact', icon: 'card-account-details-outline', href: '/account/medical-info' },
+      { title: 'My medicines', description: 'Medicines you take now', icon: 'pill', href: '/account/medicines' },
       { title: 'Family members', description: 'Manage profiles for your family', icon: 'account-group-outline', href: '/account/family' },
       { title: 'Medication reminders', icon: 'alarm', href: '/account/reminders' },
     ],
