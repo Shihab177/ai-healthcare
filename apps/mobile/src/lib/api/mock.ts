@@ -228,12 +228,15 @@ export async function drugCheck(req: DrugCheckRequest): Promise<DrugCheckRespons
 export async function searchMedicines(q: string): Promise<MedicineSearchResponse> {
   await wait(300);
   const s = q.trim().toLowerCase();
+  const brands = BRANDS.filter((b) => b.brandName.toLowerCase().startsWith(s));
+  const genericIds = new Set(brands.map((b) => b.genericId));
   return {
-    brands: BRANDS.filter((b) => b.brandName.toLowerCase().startsWith(s)).map((b) => {
+    brands: brands.map((b) => {
       const g = GENERICS.find((x) => x.id === b.genericId)!;
       return { id: b.id, brandName: b.brandName, strength: b.strength, dosageForm: b.dosageForm, manufacturer: b.manufacturer, generic: { id: g.id, name: g.name } };
     }),
-    generics: GENERICS.filter((g) => g.name.toLowerCase().startsWith(s)),
+    // name matches, plus the generic behind each matched brand (e.g. "napa" → Paracetamol)
+    generics: GENERICS.filter((g) => g.name.toLowerCase().startsWith(s) || genericIds.has(g.id)),
   };
 }
 
@@ -243,7 +246,7 @@ export async function medicineGuide(genericId: string, language: 'bn' | 'en'): P
   if (!g) throw notFound('Medicine');
   const base = {
     generic: g,
-    commonBrands: BRANDS.filter((b) => b.genericId === g.id).map((b) => b.brandName),
+    commonBrands: BRANDS.filter((b) => b.genericId === g.id).map(({ genericId: _, ...b }) => b),
     language,
     disclaimer: DISCLAIMER,
   };

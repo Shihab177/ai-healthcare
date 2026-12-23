@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Card, Chip, Text } from 'react-native-paper';
+import { Card, Chip, List, Text } from 'react-native-paper';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Bullets, EmptyState, ErrorNotice, LoadingState } from '@/components/request-state';
@@ -24,9 +25,12 @@ const SECTIONS: { key: keyof Omit<MedicineGuide, 'sourceIncomplete'>; title: str
 export default function MedicineGuideScreen() {
   const { colors } = useAppTheme();
   const { t, language } = useLocalize();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, brand } = useLocalSearchParams<{ id: string; brand?: string }>();
   const req = useRequest(api.medicineGuide, { auto: [id, language], deps: [id, language] });
   const data = req.data;
+  // brand the user opened from search, or tapped here
+  const [brandId, setBrandId] = useState<string | null>(brand ?? null);
+  const selectedBrand = data?.commonBrands.find((b) => b.id === brandId) ?? null;
 
   return (
     <SubScreen>
@@ -48,12 +52,35 @@ export default function MedicineGuideScreen() {
             {data.commonBrands.length ? (
               <View style={styles.brands}>
                 {data.commonBrands.map((b) => (
-                  <Chip key={b} compact>
-                    {b}
+                  <Chip
+                    key={b.id}
+                    compact
+                    selected={b.id === selectedBrand?.id}
+                    showSelectedOverlay
+                    onPress={() => setBrandId(b.id === brandId ? null : b.id)}
+                    accessibilityLabel={`Show details for ${b.brandName}`}>
+                    {b.brandName}
                   </Chip>
                 ))}
               </View>
             ) : null}
+          </View>
+
+          {selectedBrand ? (
+            <Group>
+              <List.Item
+                title={[selectedBrand.brandName, selectedBrand.strength].filter(Boolean).join(' ')}
+                description={[selectedBrand.dosageForm, selectedBrand.manufacturer].filter(Boolean).join(' · ') || undefined}
+                left={(p) => <List.Icon {...p} icon="pill" color={colors.primary} />}
+              />
+            </Group>
+          ) : null}
+
+          <View style={[styles.notice, { backgroundColor: colors.surfaceVariant }]}>
+            <Icon name="information-outline" size={20} color={colors.onSurfaceVariant} />
+            <Text variant="bodySmall" style={[styles.flex, { color: colors.onSurfaceVariant }]}>
+              {t(data.disclaimer)}
+            </Text>
           </View>
 
           {!data.available || !data.guide ? (
@@ -89,10 +116,6 @@ export default function MedicineGuideScreen() {
               ) : null}
             </>
           )}
-
-          <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-            {t(data.disclaimer)}
-          </Text>
         </>
       ) : null}
     </SubScreen>
@@ -104,5 +127,6 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   head: { gap: spacing.xs },
   brands: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
   reminder: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
 });

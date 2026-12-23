@@ -24,7 +24,8 @@ export default function MedicineSearchScreen() {
     return () => clearTimeout(timer);
   }, [q, runSearch]);
 
-  const open = (id: string) => router.push({ pathname: '/care/medicines/[id]', params: { id } });
+  const open = (id: string, brand?: string) =>
+    router.push({ pathname: '/care/medicines/[id]', params: brand ? { id, brand } : { id } });
   const data = q.length >= 2 ? search.data : null;
   const empty = data && data.brands.length === 0 && data.generics.length === 0;
 
@@ -56,7 +57,7 @@ export default function MedicineSearchScreen() {
                 description={[b.generic.name, b.dosageForm, b.manufacturer].filter(Boolean).join(' · ')}
                 left={(p) => <List.Icon {...p} icon="pill" color={colors.primary} />}
                 right={(p) => <List.Icon {...p} icon="chevron-right" />}
-                onPress={() => open(b.generic.id)}
+                onPress={() => open(b.generic.id, b.id)}
               />
             </View>
           ))}

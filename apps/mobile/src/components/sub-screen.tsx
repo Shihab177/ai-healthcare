@@ -24,7 +24,9 @@ export function SubScreen({
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, !footer && { paddingBottom: insets.bottom + spacing.xxl }]}
+        keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer ? (
