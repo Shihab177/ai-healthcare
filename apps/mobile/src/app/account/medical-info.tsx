@@ -67,7 +67,7 @@ export default function MedicalInfoScreen() {
   const [allergies, setAllergies] = useState(saved.allergies);
   const [conditions, setConditions] = useState(saved.conditions);
   const [height, setHeight] = useState(saved.heightCm?.toString() ?? '');
-  const [weight, setWeight] = useState(saved.weightKg?.toString() ?? '');
+  const [weight, setWeight] = useState(user.weightKg?.toString() ?? '');
   const [contactName, setContactName] = useState(saved.emergencyContact?.name ?? '');
   const [contactRelation, setContactRelation] = useState(saved.emergencyContact?.relation ?? '');
   const [contactPhone, setContactPhone] = useState(saved.emergencyContact ? formatBdPhone(saved.emergencyContact.phone) : '');
@@ -96,12 +96,15 @@ export default function MedicalInfoScreen() {
         allergies,
         conditions,
         heightCm,
-        weightKg,
         emergencyContact: contactStarted
           ? { name: contactName.trim(), relation: contactRelation.trim(), phone: contactPhoneE164! }
           : null,
       },
     });
+    // weight is kept as readings: a changed value becomes today's reading (shows on Home and in Trends)
+    if (weightKg !== null && weightKg !== user.weightKg) {
+      authStore.addReading({ kind: 'weight', kg: weightKg, at: new Date().toISOString() });
+    }
     router.back();
   };
 
@@ -159,12 +162,15 @@ export default function MedicalInfoScreen() {
               error={weightError}
               right={<TextInput.Affix text="kg" />}
             />
-            <HelperText type="error" visible={weightError}>
-              1–300 kg
+            <HelperText type={weightError ? 'error' : 'info'} visible>
+              {weightError ? '1–300 kg' : 'Latest reading'}
             </HelperText>
           </View>
         </Card.Content>
       </Group>
+      <Text variant="bodySmall" style={[styles.note, { color: colors.onSurfaceVariant }]}>
+        A new weight is saved as today&apos;s reading, so it also shows on Home and in Trends.
+      </Text>
 
       <Group label="Emergency contact (optional)">
         <Card.Content style={styles.col}>

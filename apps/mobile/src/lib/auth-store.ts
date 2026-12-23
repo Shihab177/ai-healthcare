@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { demoReadings, newReadingId, readingsOf, type NewReading, type Reading } from '@/lib/health';
 import { patient, todaysMedications, type Medication } from '@/lib/mock-data';
 
 /**
@@ -27,7 +28,6 @@ export type MedicalInfo = {
   allergies: string[];
   conditions: string[];
   heightCm: number | null;
-  weightKg: number | null;
   emergencyContact: { name: string; relation: string; phone: string } | null; // phone in +8801XXXXXXXXX
 };
 
@@ -41,6 +41,8 @@ export type ProfileEdits = Partial<{
   medical: MedicalInfo;
   /** medicines the patient takes now (drives Home, reminders and the medicine check) */
   medications: Medication[];
+  /** health overview readings (BP, sugar, weight, heart rate); weight lives only here */
+  readings: Reading[];
 }>;
 
 /** the demo patient's record; a newly registered user starts with nothing */
@@ -48,14 +50,20 @@ const DEMO_MEDICAL: MedicalInfo = {
   allergies: ['Penicillin', 'Dust'],
   conditions: ['High blood pressure', 'Type 2 diabetes'],
   heightCm: 172,
-  weightKg: 74.2,
   emergencyContact: { name: 'Nasrin Ahmed', relation: 'Wife', phone: '+8801811223344' },
 };
-const EMPTY_MEDICAL: MedicalInfo = { allergies: [], conditions: [], heightCm: null, weightKg: null, emergencyContact: null };
+const EMPTY_MEDICAL: MedicalInfo = { allergies: [], conditions: [], heightCm: null, emergencyContact: null };
 
 /** current user's medicines, outside React (used by the demo API) */
 export function currentMedications(s: AuthState = state): Medication[] {
   return s.edits.medications ?? (s.profile ? [] : todaysMedications);
+}
+
+const DEMO_READINGS = demoReadings();
+
+/** current user's health readings, outside React */
+export function currentReadings(s: AuthState = state): Reading[] {
+  return s.edits.readings ?? (s.profile ? [] : DEMO_READINGS);
 }
 
 /** current user's medical info, outside React (used by the demo API) */
@@ -147,6 +155,16 @@ export const authStore = {
     state = { ...state, edits: { ...state.edits, ...patch } };
     emit();
   },
+  addReading: (r: NewReading) => {
+    const readings = [...currentReadings(), { ...r, id: newReadingId() } as Reading];
+    state = { ...state, edits: { ...state.edits, readings } };
+    emit();
+  },
+  removeReading: (id: string) => {
+    const readings = currentReadings().filter((r) => r.id !== id);
+    state = { ...state, edits: { ...state.edits, readings } };
+    emit();
+  },
   setMedications: (medications: Medication[]) => {
     state = { ...state, edits: { ...state.edits, medications } };
     emit();
@@ -199,6 +217,9 @@ export function useCurrentUser() {
     bloodGroup: edits.bloodGroup !== undefined ? edits.bloodGroup : profile ? null : patient.bloodGroup,
     medical: currentMedicalInfo(auth),
     medications: currentMedications(auth),
+    readings: currentReadings(auth),
+    /** latest weight reading (the single source for weight) */
+    weightKg: readingsOf(currentReadings(auth), 'weight')[0]?.kg ?? null,
     isNew: !!profile,
   };
 }

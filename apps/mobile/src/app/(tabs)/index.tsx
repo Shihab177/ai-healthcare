@@ -11,8 +11,9 @@ import { SectionHeader } from '@/components/section-header';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { authStore, useCurrentUser } from '@/lib/auth-store';
 import { upcomingAppointments, useAppointments } from '@/lib/appointments-store';
-import { metrics } from '@/lib/mock-data';
+import { formatReading, formatWhen, METRICS, readingsOf, readingStatus } from '@/lib/health';
 import { useUnreadCount } from '@/lib/notifications-store';
+import { useSettings } from '@/lib/settings-store';
 import { spacing } from '@/theme';
 import { useThemeMode } from '@/theme/theme-mode';
 
@@ -21,6 +22,7 @@ export default function HomeScreen() {
   const { scheme, toggle } = useThemeMode();
   const user = useCurrentUser();
   const meds = user.medications;
+  const { sugarUnit } = useSettings();
   const taken = meds.filter((m) => m.taken).length;
   const { appointments } = useAppointments();
   const [next, ...later] = upcomingAppointments(appointments);
@@ -145,11 +147,36 @@ export default function HomeScreen() {
 
       {/* metrics */}
       <View>
-        <SectionHeader title="Health overview" actionLabel="Trends" />
+        <SectionHeader
+          title="Health overview"
+          actionLabel="Trends"
+          onAction={() => router.push({ pathname: '/health', params: { metric: 'bp' } })}
+        />
         <View style={styles.grid}>
-          {metrics.map((m) => (
-            <MetricTile key={m.id} metric={m} />
-          ))}
+          {METRICS.map((m) => {
+            const latest = readingsOf(user.readings, m.kind)[0];
+            return (
+              <MetricTile
+                key={m.kind}
+                label={m.label}
+                icon={m.icon}
+                reading={
+                  latest
+                    ? {
+                        ...formatReading(latest, sugarUnit),
+                        status: readingStatus(latest, user.medical.heightCm),
+                        when: formatWhen(latest.at),
+                      }
+                    : null
+                }
+                onPress={() =>
+                  latest
+                    ? router.push({ pathname: '/health', params: { metric: m.kind } })
+                    : router.push({ pathname: '/health/add', params: { metric: m.kind } })
+                }
+              />
+            );
+          })}
         </View>
         <Text variant="bodySmall" style={[styles.note, { color: colors.onSurfaceVariant }]}>
           Readings are self-reported. Talk to your doctor before changing any treatment.
