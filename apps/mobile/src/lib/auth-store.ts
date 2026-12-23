@@ -23,8 +23,38 @@ export type OtpMode = 'login' | 'register' | 'reset';
 
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] as const;
 
+export type MedicalInfo = {
+  allergies: string[];
+  conditions: string[];
+  heightCm: number | null;
+  weightKg: number | null;
+  emergencyContact: { name: string; relation: string; phone: string } | null; // phone in +8801XXXXXXXXX
+};
+
 /** fields the user changed in Edit profile / medical info (merged over the profile) */
-export type ProfileEdits = Partial<{ fullName: string; email: string; dob: string; gender: Gender; bloodGroup: string | null }>;
+export type ProfileEdits = Partial<{
+  fullName: string;
+  email: string;
+  dob: string;
+  gender: Gender;
+  bloodGroup: string | null;
+  medical: MedicalInfo;
+}>;
+
+/** the demo patient's record; a newly registered user starts with nothing */
+const DEMO_MEDICAL: MedicalInfo = {
+  allergies: ['Penicillin', 'Dust'],
+  conditions: ['High blood pressure', 'Type 2 diabetes'],
+  heightCm: 172,
+  weightKg: 74.2,
+  emergencyContact: { name: 'Nasrin Ahmed', relation: 'Wife', phone: '+8801811223344' },
+};
+const EMPTY_MEDICAL: MedicalInfo = { allergies: [], conditions: [], heightCm: null, weightKg: null, emergencyContact: null };
+
+/** current user's medical info, outside React (used by the demo API) */
+export function currentMedicalInfo(s: AuthState = state): MedicalInfo {
+  return s.edits.medical ?? (s.profile ? EMPTY_MEDICAL : DEMO_MEDICAL);
+}
 
 /** demo patient's date of birth (matches patient.age) */
 const DEMO_DOB = '12/03/1992';
@@ -140,7 +170,8 @@ export function useAuth() {
 
 /** Name/phone to show in the app: the registered profile, else the demo patient. */
 export function useCurrentUser() {
-  const { profile, phone, edits } = useAuth();
+  const auth = useAuth();
+  const { profile, phone, edits } = auth;
   const fullName = edits.fullName ?? profile?.fullName ?? patient.fullName;
   const dob = edits.dob ?? profile?.dob ?? DEMO_DOB;
   const parts = fullName.trim().split(/\s+/);
@@ -155,6 +186,7 @@ export function useCurrentUser() {
     email: edits.email ?? profile?.email ?? '',
     /** not collected at sign-up; the user adds it in Edit profile or medical info */
     bloodGroup: edits.bloodGroup !== undefined ? edits.bloodGroup : profile ? null : patient.bloodGroup,
+    medical: currentMedicalInfo(auth),
     isNew: !!profile,
   };
 }

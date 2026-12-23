@@ -6,6 +6,7 @@
  * exercise the UI. It is not a clinical reference.
  */
 import { appointmentsStore, bookingDays, slotsFor } from '@/lib/appointments-store';
+import { currentMedicalInfo } from '@/lib/auth-store';
 import { doctors, todaysMedications } from '@/lib/mock-data';
 import { detectEmergency } from '@/lib/red-flags';
 
@@ -148,8 +149,8 @@ const INTERACTIONS = [
     description: 'Taking these together increases the risk of bleeding.',
   },
 ];
-/** demo patient profile (matches the Medical info screen) */
-const DEMO_ALLERGIES = ['Penicillin'];
+/** allergies saved in the patient's medical info */
+const patientAllergies = () => currentMedicalInfo().allergies;
 const DEMO_SOURCE = 'Demo data, not for clinical use';
 
 const cleanName = (n: string) =>
@@ -184,7 +185,7 @@ export async function drugCheck(req: DrugCheckRequest): Promise<DrugCheckRespons
       findings.push({ id: `dup-${id}`, type: 'DUPLICATE', severity: 'MAJOR', medicines: list.map((r) => r.input), description: `These contain the same ingredient (${list[0].generic.name}). Taking them together can mean a double dose.`, source: 'Brand–generic mapping', explanation: null });
     }
   });
-  for (const allergen of DEMO_ALLERGIES) {
+  for (const allergen of patientAllergies()) {
     for (const r of ok) {
       if ([r.generic.name, r.generic.drugClass].some((x) => x?.toLowerCase().includes(allergen.toLowerCase()))) {
         findings.push({ id: `al-${r.generic.id}`, type: 'ALLERGY', severity: 'CONTRAINDICATED', medicines: [r.input], description: `Your profile lists an allergy to "${allergen}". ${r.input} contains ${r.generic.name} (${r.generic.drugClass}).`, source: 'Patient allergy record', explanation: null });
@@ -326,7 +327,7 @@ export async function getIntakeQuestions(appointmentId: string): Promise<IntakeQ
     questions: [...BASE_QUESTIONS, ...(doctor?.specialty === 'Cardiology' ? CARDIO_QUESTIONS : [])],
     prefill: {
       current_medicines: todaysMedications.map((m) => m.name),
-      allergies: DEMO_ALLERGIES,
+      allergies: patientAllergies(),
       ...(a.reason ? { chief_complaint: a.reason } : {}),
     },
   };
