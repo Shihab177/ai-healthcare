@@ -33,7 +33,8 @@ export default function DrugCheckScreen() {
   const { t, language } = useLocalize();
   const [draft, setDraft] = useState('');
   const [medicines, setMedicines] = useState<string[]>([]);
-  const { medications: myMeds } = useCurrentUser();
+  const { medications: myMeds, medical } = useCurrentUser();
+  const allergies = medical.allergies;
   const [includeMine, setIncludeMine] = useState(true);
   const req = useRequest(api.drugCheck);
   const result = req.data;
@@ -219,11 +220,17 @@ export default function DrugCheckScreen() {
         <Divider />
         <View style={styles.toggleRow}>
           <Icon name="allergy" size={20} color={colors.primary} />
-          <Text variant="bodySmall" style={[styles.flex, { color: colors.onSurfaceVariant }]}>
-            Allergies come from your medical info.
-          </Text>
-          <Button compact onPress={() => router.push('/account/medical-info')}>
-            Edit
+          <View style={styles.flex}>
+            <Text variant="bodyLarge">My allergies</Text>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+              {allergies.length ? allergies.join(', ') : 'None set'}
+            </Text>
+          </View>
+          <Button
+            compact
+            onPress={() => router.push('/account/medical-info')}
+            accessibilityLabel={allergies.length ? 'Edit allergies' : 'Add allergies'}>
+            {allergies.length ? 'Edit' : 'Add'}
           </Button>
         </View>
       </Group>
